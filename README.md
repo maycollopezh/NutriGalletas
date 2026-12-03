@@ -114,6 +114,8 @@ Netlify publica únicamente `index.html` y `src/`, preparados por `scripts/build
 
 ## Documentación
 
+- [Cálculos visibles de IOP: manual, histórico y promedios](docs/arquitectura/IOP_CALCULOS_VISIBLES.md).
+
 - [Auditoría de todos los usuarios y descarga de .log](docs/arquitectura/AUDITORIA.md).
 
 - [Guía técnica para exponer](docs/arquitectura/GUIA_TECNICA_EXPOSICION.md).

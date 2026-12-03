@@ -6568,3 +6568,170 @@ dialog::backdrop {
     grid-template-columns: 1fr;
   }
 }
+
+/* IOP: resultados visibles, trazabilidad de promedios y exploración sin guardar. */
+.iop-averages {
+  padding: 22px;
+  margin: 22px 0;
+  min-width: 0;
+}
+.iop-averages h2 {
+  font-size: 22px;
+  margin: 0 0 10px;
+}
+.iop-averages > p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.iop-table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.iop-table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.iop-table-scroll th,
+.iop-table-scroll td {
+  padding: 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #65717a;
+}
+.iop-table-scroll th {
+  color: #ffb466;
+}
+.iop-product-calculation {
+  margin: 0 22px 18px;
+  padding: 16px;
+  border: 1px solid #65717a;
+  border-radius: 14px;
+}
+.iop-product-calculation > summary,
+.iop-history > summary {
+  color: #ffb466;
+  font-weight: 700;
+  cursor: pointer;
+}
+.iop-calculation {
+  margin-top: 18px;
+  min-width: 0;
+}
+.iop-calculation-head h3 {
+  font-size: 18px;
+  margin: 12px 0;
+}
+.iop-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.iop-results > div {
+  background: #10191e;
+  border: 1px solid #65717a;
+  border-radius: 12px;
+  padding: 14px;
+}
+.iop-results small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.iop-results strong {
+  color: #ffb466;
+  display: block;
+  font-size: 23px;
+  overflow-wrap: anywhere;
+}
+.iop-steps {
+  display: grid;
+  gap: 12px;
+}
+.iop-step {
+  border-left: 3px solid #ff932f;
+  padding: 6px 12px;
+  background: #151f25;
+  overflow-wrap: anywhere;
+}
+.iop-step h4 {
+  font-size: 15px;
+  margin: 4px 0 8px;
+}
+.iop-step code {
+  display: block;
+  padding: 8px;
+  background: #0f151a;
+  border-radius: 6px;
+  color: #ffd4a9;
+  white-space: normal;
+  font-size: 13px;
+}
+.iop-step p {
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 10px 0 4px;
+}
+.iop-history {
+  margin: 16px 0;
+}
+.iop-history-rows {
+  max-height: 300px;
+  overflow: auto;
+}
+.iop-comparison {
+  border: 1px solid #ff932f;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 20px;
+}
+.iop-comparison h3 {
+  font-size: 17px;
+  margin: 0;
+}
+.iop-comparison p,
+.iop-history p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.iop-source {
+  border: 1px solid #ff932f;
+  background: #151f25;
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.iop-source select {
+  width: 100%;
+}
+#planning-form [hidden] {
+  display: none !important;
+}
+#planning-form .iop-source .field {
+  display: grid;
+  gap: 8px;
+}
+#planning-form .iop-calculation .field-hint {
+  font-size: 12px;
+}
+#planning-form input:disabled {
+  opacity: 1;
+  color: #ffb466;
+  background: #10191e;
+}
+@media (max-width: 600px) {
+  .iop-averages {
+    padding: 14px;
+  }
+  .iop-product-calculation {
+    margin: 0 12px 14px;
+    padding: 12px;
+  }
+  .iop-results {
+    grid-template-columns: 1fr;
+  }
+}

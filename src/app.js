@@ -1,3 +1,7 @@
+import {
+  syncPlanningPreview,
+  planningValues,
+} from './features/inventario/calculo-visible.js';
 import { auditView } from './features/auditoria/registro.js';
 import {
   purchasePricingFields,
@@ -1769,7 +1773,10 @@ function composedView() {
     if (selected)
       body = /* HTML */ `<div class="reference-columns planning-columns">
         <div>${body}</div>
-        ${sideEditor('Ajustar recomendación', planningForm(data, selected.product.id))}
+        ${sideEditor(
+          'Explorar el modelo de inventario',
+          planningForm(data, selected.product.id),
+        )}
       </div>`;
   }
   if (['proveedores', 'categorias'].includes(page)) {
@@ -2155,7 +2162,7 @@ document.addEventListener('click', async (event) => {
       if (user.rol !== 'administrador')
         throw new Error('Solo el administrador modifica parámetros.');
       openModal(
-        'Ajustar recomendación',
+        'Explorar el modelo de inventario',
         planningForm(data, button.dataset.id, action === 'plan-example'),
       );
       modal.style.width = 'min(850px, calc(100vw - 30px))';
@@ -2335,6 +2342,8 @@ document.addEventListener('click', async (event) => {
   }
 });
 document.addEventListener('change', (event) => {
+  if (event.target.closest('#planning-form'))
+    syncPlanningPreview(event.target.closest('form'), data);
   if (event.target.closest('#purchase-form'))
     syncPurchasePricing(event.target.form, data, event.target.name);
   const el = event.target;
@@ -2378,9 +2387,8 @@ document.addEventListener('input', (event) => {
     customerEmail = event.target.value;
     return;
   }
-  if (event.target.id === 'daily-demand') {
-    const annual = event.target.form.elements.demanda_anual;
-    annual.value = String(Math.round(Number(event.target.value) * 365 * 100) / 100);
+  if (event.target.closest('#planning-form')) {
+    syncPlanningPreview(event.target.closest('form'), data);
   }
   if (event.target.closest('#purchase-form')) {
     const form = event.target.closest('form');
@@ -2475,24 +2483,11 @@ document.addEventListener('submit', async (event) => {
       toast('Registro guardado correctamente.');
     }
     if (form.id === 'planning-form') {
-      for (const key of [
-        'demanda_anual',
-        'periodo_dias',
-        'costo_pedido',
-        'costo_mantenimiento_anual',
-        'plazo_entrega_dias',
-        'stock_seguridad',
-        'nivel_servicio',
-        'vida_util_dias',
-        'capacidad_maxima',
-        'unidades_en_camino',
-      ])
-        values[key] = Number(values[key]);
-      values.supuestos = values.supuestos.trim();
+      Object.assign(values, planningValues(form));
       await store.savePlanning(form.dataset.id, values);
       modal.close();
       await refresh();
-      toast('Parámetros guardados. Cálculos actualizados.');
+      toast('Configuración aplicada. Recomendaciones y alertas actualizadas.');
     }
     if (form.id === 'purchase-form') {
       values.cantidad = Number(values.cantidad);

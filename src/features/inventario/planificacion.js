@@ -1,3 +1,4 @@
+import { averagesView, calculationView, syncPlanningPreview } from './calculo-visible.js';
 import { isBusinessProduct, money } from '../../domain/domain.js';
 import {
   inventoryDefaults,
@@ -45,7 +46,9 @@ export function planningView(data, user, search = '') {
       <div>
         <span class="section-kicker">COMPRAR A TIEMPO</span>
         <h1>Que tus galletas no se agoten</h1>
-        <p class="subtitle">Sugerencias para decidir cuándo y cuánto comprar.</p>
+        <p class="subtitle">
+          Modelo de inventario: demanda, stock mínimo y cantidad económica de pedido.
+        </p>
       </div>
     </div>
     <div class="planning-overview">
@@ -60,6 +63,10 @@ export function planningView(data, user, search = '') {
         value="${esc(search)}"
         placeholder="Nombre o código"
     /></label>
+    ${averagesView(
+      data,
+      rows.map((r) => r.product),
+    )}
     <div class="recommendation-list">
       ${rows
         .map(
@@ -143,6 +150,9 @@ export function planningView(data, user, search = '') {
                 >
               </div>
               ${r.configured
+                ? `<details class="iop-product-calculation"><summary>Ver modelo, fórmulas y datos de ${esc(p.nombre)}</summary>${calculationView(data, p, r.parameters)}</details>`
+                : ''}
+              ${r.configured
                 ? /* HTML */ `<div class="recommendation-detail">
                     <details ${r.needsOrder ? 'open' : ''}>
                       <summary>¿Por qué esta sugerencia?</summary>
@@ -212,7 +222,7 @@ export function planningForm(data, id, useExample = false) {
   const p = (!useExample &&
     (data.parametros_inventario || []).find((p) => p.producto_id === id)) || {
     ...inventoryDefaults(),
-    demanda_fuente: 'historico',
+    demanda_fuente: useExample ? 'manual' : 'historico',
   };
   const input = (key, label, min, max, step = 1, hint = '') =>
     /* HTML */ `<label class="field"
@@ -242,18 +252,41 @@ export function planningForm(data, id, useExample = false) {
           .join('')}
       </select></label
     >`;
+  // The form is mounted by the app/modal after this function returns.
+  if (typeof document !== 'undefined')
+    queueMicrotask(() =>
+      document.querySelectorAll('#planning-form').forEach((form) => {
+        if (form.dataset.id === id) syncPlanningPreview(form, data);
+      }),
+    );
   return /* HTML */ `<p class="form-product-name">${esc(product.nombre)}</p>
     <p class="form-intro">
-      Ajusta las ventas estimadas y el tiempo de entrega. Los cambios actualizarán la
-      recomendación.
+      Cambia un valor y observa el cálculo inmediatamente. La vista previa no modifica los
+      datos guardados. «Aplicar a recomendaciones y alertas» sí actualiza la configuración
+      del producto.
     </p>
-    <form id="planning-form" data-id="${id}">
+    <form id="planning-form" data-id="${id}" class="iop-form">
+      <div class="iop-source">
+        ${select('demanda_fuente', '1. Origen de la demanda', [
+          ['manual', 'Manual · ingresar valores para el modelo'],
+          ['historico', 'Histórico · calcular con ventas registradas'],
+        ])}
+        ${input(
+          'periodo_dias',
+          'Período para los promedios (días)',
+          7,
+          365,
+          1,
+          'Días calendario completos hasta ayer, incluidos días sin ventas. En modo manual solo sirve para comparar el historial.',
+        )}
+      </div>
       <fieldset class="form-section">
         <legend class="sr-only">Ventas y entrega</legend>
         <div class="form-grid">
           <label class="field"
             >Venta estimada al día<span class="field-hint"
-              >¿Cuántos paquetes sueles vender en un día?</span
+              >Demanda diaria (d), en paquetes.
+              <span data-demand-hint>Elige el origen de la demanda.</span></span
             ><input
               id="daily-demand"
               type="number"
@@ -261,11 +294,7 @@ export function planningForm(data, id, useExample = false) {
               max="100000"
               step="any"
               required
-              value="${Number(
-                p.demanda_anual / 365 < 0.01
-                  ? (p.demanda_anual / 365).toPrecision(2)
-                  : (p.demanda_anual / 365).toFixed(2),
-              )}" /><input
+              value="${p.demanda_anual / 365}" /><input
               type="hidden"
               name="demanda_anual"
               value="${p.demanda_anual}" /></label
@@ -276,7 +305,10 @@ export function planningForm(data, id, useExample = false) {
             365,
             1,
             'Plazo configurado por el administrador según lo acordado con el proveedor. No se mide automáticamente; revisa los supuestos del ejemplo.',
-          )}${input(
+          )}${select('seguridad_metodo', '2. Reserva de seguridad', [
+            ['manual', 'Manual · paquetes de reserva'],
+            ['estadistico', 'Estadística · variabilidad de ventas'],
+          ])}${input(
             'stock_seguridad',
             'Paquetes de reserva',
             0,
@@ -311,20 +343,7 @@ export function planningForm(data, id, useExample = false) {
       <details class="advanced-settings">
         <summary>Más ajustes de la recomendación</summary>
         <div class="form-grid">
-          ${select('demanda_fuente', 'Cómo estimar las ventas', [
-            ['manual', 'Ingresar una estimación'],
-            ['historico', 'Usar las ventas registradas'],
-          ])}${input(
-            'periodo_dias',
-            'Días de ventas que se revisarán',
-            7,
-            365,
-            1,
-            'Incluye los días sin ventas y no incluye hoy.',
-          )}${select('seguridad_metodo', 'Cómo calcular la reserva', [
-            ['manual', 'Usar los paquetes de reserva indicados'],
-            ['estadistico', 'Calcular según las ventas registradas'],
-          ])}${select('nivel_servicio', 'Nivel de protección de la reserva', [
+          ${select('nivel_servicio', 'Nivel de protección de la reserva', [
             [0.9, '90 %'],
             [0.95, '95 %'],
             [0.975, '97,5 %'],
@@ -361,12 +380,16 @@ ${esc(p.supuestos)}</textarea
           nivel de protección es una referencia, no una garantía.
         </p>
       </details>
+      <div class="iop-comparison" data-planning-comparison></div>
+      <div data-planning-preview>
+        ${calculationView(data, product, p, { preview: true })}
+      </div>
       <p class="form-error" role="alert"></p>
       <div class="form-actions">
         <button type="button" data-action="plan-example" data-id="${id}">
           Usar ejemplo ficticio</button
         ><button type="button" data-action="close">Cancelar</button
-        ><button class="primary">Guardar ajustes</button>
+        ><button class="primary">Aplicar a recomendaciones y alertas</button>
       </div>
     </form>`;
 }
